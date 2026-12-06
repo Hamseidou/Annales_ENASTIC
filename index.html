@@ -36,7 +36,7 @@ header.top .in{display:flex;align-items:center;justify-content:space-between;gap
 .brand{display:flex;align-items:center;gap:10px;font:800 1.1rem var(--d);text-decoration:none}
 .lf{display:flex;align-items:center;gap:10px;min-width:0}.appicon{border-radius:10px;display:block;box-shadow:0 0 0 1px rgba(255,255,255,.25)}
 .inst{background:var(--gold);color:#2a1e00;border:0;min-height:36px;padding:6px 14px}.inst:hover{border:0}
-.ban{position:fixed;z-index:40;left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));max-width:560px;margin:auto;background:var(--navy);color:#fff;border-radius:18px;padding:12px;display:flex;gap:10px;align-items:center;box-shadow:0 10px 34px rgba(0,0,0,.4)}.ban .soft2{font-size:.82rem;color:#c9d4f0}.ban .later{background:none;border:0;color:#c9d4f0;min-height:40px;padding:6px 8px}.ban .inst{min-height:40px}
+.ban{position:fixed;z-index:40;left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));max-width:560px;margin:auto;background:var(--navy);color:#fff;border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:12px;box-shadow:0 10px 34px rgba(0,0,0,.4)}.ban .bt{display:flex;gap:12px;align-items:center}.ban .bx{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px;line-height:1.3}.ban .ba{display:flex;gap:8px}.ban .ba>.inst{flex:2}.ban .ba>.later{flex:1}.ban .soft2{font-size:.82rem;color:#c9d4f0}.ban .later{background:rgba(255,255,255,.12);border:0;color:#fff;min-height:44px;padding:6px 8px}.ban .inst{min-height:44px;white-space:nowrap}
 .diag{white-space:pre-wrap;font:600 .9rem/1.6 var(--b)}
 .tip{background:var(--card);color:var(--ink);border-bottom:1px solid var(--line)}.tip .in{width:100%;padding-block:12px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
 .mark{width:32px;height:32px;border-radius:9px;background:#fff;display:grid;place-items:center;overflow:hidden;position:relative}
@@ -169,16 +169,24 @@ const ICON="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AA
 let deferred=null;
 const standalone=()=>matchMedia("(display-mode:standalone)").matches||navigator.standalone===true;
 const UA=navigator.userAgent, IOS=/iPad|iPhone|iPod/.test(UA)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1), ANDROID=/Android/i.test(UA);
-const INAPP=/FBAN|FBAV|Instagram|TikTok|musical_ly|Snapchat|WhatsApp|Line\/|; wv\)/i.test(UA);
+const INAPP=/FBAN|FBAV|Instagram|TikTok|musical_ly|Snapchat|WhatsApp|Line\/|; wv\)/i.test(UA)||document.referrer.startsWith("android-app://");
 const chromeLink=()=>"intent://"+location.host+location.pathname+location.search+"#Intent;scheme=https;package=com.android.chrome;end";
+function bannerEl(title,sub,main){
+ const b=el("div",{id:"ban",className:"ban",role:"dialog","aria-label":title},
+  el("div",{className:"bt"},el("img",{src:ICON,alt:"",width:44,height:44,style:"border-radius:11px;flex:none"}),el("div",{className:"bx"},el("b",{textContent:title}),el("div",{className:"soft2",textContent:sub}))),
+  el("div",{className:"ba"},main,btn("Plus tard",()=>{try{localStorage.setItem("annales-ban",String(Date.now()))}catch(e){}b.remove()},"later")));
+ document.body.append(b);return b}
 function paintBanner(){
- let b=document.getElementById("ban");
+ const b=document.getElementById("ban");
  if(!deferred||standalone()){if(b)b.remove();return}
  let t=0;try{t=+localStorage.getItem("annales-ban")||0}catch(e){}
  if(b||Date.now()-t<6048e5)return;
- b=el("div",{id:"ban",className:"ban",role:"dialog","aria-label":"Installer l'application"},el("img",{src:ICON,alt:"",width:44,height:44,style:"border-radius:11px"}),el("div",{style:"flex:1;min-width:0"},el("b",{textContent:"Installer Annales ENASTIC"}),el("div",{className:"soft2",textContent:"Accès direct depuis ton écran d'accueil"})),
-  btn("Installer",install,"inst"),btn("Plus tard",()=>{try{localStorage.setItem("annales-ban",String(Date.now()))}catch(e){}b.remove()},"later"));
- document.body.append(b)}
+ bannerEl("Installer Annales ENASTIC","Accès direct depuis ton écran d'accueil",btn("Installer",install,"inst"))}
+function paintOpen(){
+ if(!(ANDROID&&INAPP)||location.protocol==="file:"||standalone()||deferred||document.getElementById("ban"))return;
+ let t=0;try{t=+localStorage.getItem("annales-ban")||0}catch(e){}if(Date.now()-t<6048e5)return;
+ bannerEl("Pour installer, ouvre dans Chrome","Cette fenêtre ne permet pas l'installation",el("a",{className:"btn inst",href:chromeLink(),textContent:"Ouvrir dans Chrome"}))}
+addEventListener("load",()=>setTimeout(paintOpen,1500));
 addEventListener("beforeinstallprompt",e=>{e.preventDefault();if(standalone())return;deferred=e;if(R.inst)R.inst.hidden=false;paintBanner()});
 addEventListener("appinstalled",()=>{deferred=null;if(R.inst)R.inst.hidden=true;if(R.tip)R.tip.hidden=true;paintBanner()});
 async function install(){
@@ -189,7 +197,7 @@ function help(){
  const p=t=>box.append(el("p",{textContent:t})),row=el("div",{className:"chips"});
  if(IOS)p("iPhone : ouvre ce site dans Safari, touche le bouton Partager, puis « Sur l'écran d'accueil ».");
  else if(ANDROID&&INAPP){p("Tu as ouvert le site dans une autre application (WhatsApp, Facebook, TikTok…), qui ne permet pas l'installation. Ouvre-le dans Chrome.");row.append(el("a",{className:"btn p",href:chromeLink(),textContent:"Ouvrir dans Chrome"}))}
- else if(ANDROID){p("Ton navigateur n'a pas encore proposé l'installation. Ouvre le menu ⋮ puis touche « Installer l'application » ou « Ajouter à l'écran d'accueil ». Si cette option n'existe pas, ouvre le site dans Chrome.");row.append(el("a",{className:"btn",href:chromeLink(),textContent:"Ouvrir dans Chrome"}))}
+ else if(ANDROID){p("Ton navigateur n'a pas encore proposé l'installation. Si tu as ouvert le lien depuis une autre application (WhatsApp, TikTok, ChatGPT…), Chrome ne peut ajouter qu'un raccourci : ouvre le site dans Chrome. Sinon, ouvre le menu ⋮ puis « Installer l'application ».");row.append(el("a",{className:"btn p",href:chromeLink(),textContent:"Ouvrir dans Chrome"}))}
  else p("Sur ordinateur : clique sur l'icône d'installation dans la barre d'adresse de Chrome ou Edge.");
  row.append(btn("Pourquoi ça ne s'installe pas ?",runDiag),btn("Fermer",()=>{R.tip.hidden=true}));box.append(row)}
 async function runDiag(){
@@ -247,7 +255,7 @@ function docRow(d){
 function results(global){
  const o=R.out;o.replaceChildren();
  if(offline)o.append(el("p",{className:"soft",style:"grid-column:1/-1",textContent:"Pas de connexion : voici la dernière liste enregistrée sur ton téléphone."}));
- if(loadErr){o.append(el("div",{className:"card empty",style:"grid-column:1/-1"},el("h3",{textContent:"Liste indisponible"}),el("p",{className:"soft",textContent:"Les documents n'ont pas pu être chargés. Vérifie ta connexion puis recharge la page."})));return}
+ if(loadErr){o.append(el("div",{className:"card empty",style:"grid-column:1/-1"},el("h3",{textContent:"Liste indisponible"}),el("p",{className:"soft",textContent:location.protocol==="file:"?"Tu as ouvert le fichier directement sur ton téléphone. Ouvre plutôt l'adresse du site (https://…github.io) pour voir les documents.":"Les documents n'ont pas pu être chargés. Vérifie ta connexion puis recharge la page."})));return}
  const q=norm(ST.q.trim());
  const rows=data.filter(d=>(!ST.type||d.type===ST.type)&&(global?(!ST.fav||favs.has(key(d)))&&(!q||norm([d.matiere,d.titre,d.annee,d.filiere,d.niveau].join(" ")).includes(q)):d.niveau===ST.niv&&d.filiere===ST.fil&&d.semestre===ST.sem));
  if(!rows.length){o.append(el("div",{className:"card empty",style:"grid-column:1/-1"},el("h3",{textContent:ST.fav&&!favs.size?"Aucun favori":"Aucun document pour le moment"}),el("p",{className:"soft",textContent:ST.fav&&!favs.size?"Touche « Favori » sur un document pour le retrouver ici.":q?"Essaie un autre mot, par exemple le nom de la matière.":"De nouveaux documents sont ajoutés régulièrement."})));return}
